@@ -7,11 +7,13 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 use App\Domain\Exception\InvalidOrderException;
 use App\Domain\Exception\OrderNotFoundException;
 use App\Infrastructure\Http\RouteNotFoundException;
+use App\Infrastructure\Logging\FileLogger;
 use App\Presentation\ExceptionHandler;
 use App\Presentation\Request\InvalidRequestBodyException;
 use App\Presentation\Request\ValidationException;
 
-$handler = new ExceptionHandler();
+// O log vai para o terminal (stderr), como antes.
+$handler = new ExceptionHandler(new FileLogger('php://stderr'));
 
 $scenarios = [
     'Corpo de requisição quebrado' => InvalidRequestBodyException::malformedJson(),

@@ -13,6 +13,7 @@ use App\Domain\Specification\CouponNotExpiredSpecification;
 use App\Domain\Specification\MinimumOrderValueSpecification;
 use App\Domain\ValueObject\Money;
 use App\Infrastructure\Http\Router;
+use App\Infrastructure\Logging\FileLogger;
 use App\Presentation\Controller\CouponController;
 use App\Presentation\ExceptionHandler;
 use App\Presentation\HttpKernel;
@@ -61,7 +62,7 @@ $router->post(
     static fn (HttpRequest $request): JsonResponse => $controller->simulate($request),
 );
 
-$kernel = new HttpKernel($router, new ExceptionHandler());
+$kernel = new HttpKernel($router, new ExceptionHandler(new FileLogger('php://stderr')));
 
 $scenarios = [
     'Cupom válido (digitado em minúsculas), pedido de R$ 50,00' => '{"code":"promo10","orderTotalCents":5000}',

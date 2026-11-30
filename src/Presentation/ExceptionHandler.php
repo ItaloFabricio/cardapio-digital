@@ -11,6 +11,7 @@ use App\Presentation\Request\ValidationException;
 use App\Presentation\Response\HttpStatus;
 use App\Presentation\Response\JsonResponse;
 use DomainException;
+use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
@@ -18,6 +19,11 @@ use Throwable;
  */
 final class ExceptionHandler
 {
+    public function __construct(
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
     public function handle(Throwable $exception): JsonResponse
     {
         return match (true) {
@@ -49,7 +55,9 @@ final class ExceptionHandler
     private function unexpected(Throwable $exception): JsonResponse
     {
         // O detalhe tecnico vai para o log interno, nunca para o cliente.
-        error_log((string) $exception);
+        $this->logger->error('Erro inesperado ao tratar a requisição.', [
+            'exception' => $exception,
+        ]);
 
         return JsonResponse::error(HttpStatus::InternalServerError, 'Erro interno do servidor.');
     }

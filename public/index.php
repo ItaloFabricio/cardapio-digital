@@ -6,6 +6,7 @@ use App\Infrastructure\Config\EnvironmentLoader;
 use App\Infrastructure\Config\TimezoneConfigurator;
 use App\Infrastructure\Container\ServiceContainer;
 use App\Infrastructure\Http\Router;
+use App\Infrastructure\Logging\FileLogger;
 use App\Presentation\ApiRoutes;
 use App\Presentation\ExceptionHandler;
 use App\Presentation\HttpKernel;
@@ -13,7 +14,9 @@ use App\Presentation\Response\ResponseEmitter;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-$exceptionHandler = new ExceptionHandler();
+// O log fica FORA de public/: nada ali dentro pode ser lido pela web.
+$logger = new FileLogger(dirname(__DIR__) . '/storage/logs/app.log');
+$exceptionHandler = new ExceptionHandler($logger);
 
 try {
     // 1. Abrir o restaurante: ambiente, relogio e rotas.

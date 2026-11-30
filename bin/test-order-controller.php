@@ -11,6 +11,7 @@ use App\Domain\Repository\OrderRepositoryInterface;
 use App\Domain\Repository\ProductRepositoryInterface;
 use App\Domain\ValueObject\Money;
 use App\Infrastructure\Http\Router;
+use App\Infrastructure\Logging\FileLogger;
 use App\Presentation\Controller\OrderController;
 use App\Presentation\ExceptionHandler;
 use App\Presentation\HttpKernel;
@@ -77,7 +78,7 @@ $router->post(
     static fn (HttpRequest $request): JsonResponse => $controller->create($request),
 );
 
-$kernel = new HttpKernel($router, new ExceptionHandler());
+$kernel = new HttpKernel($router, new ExceptionHandler(new FileLogger('php://stderr')));
 
 $scenarios = [
     'Pedido válido com dois produtos' => '{"items":[{"productId":1,"quantity":2},{"productId":2,"quantity":1}]}',

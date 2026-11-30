@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 use App\Infrastructure\Http\Router;
+use App\Infrastructure\Logging\FileLogger;
 use App\Presentation\ExceptionHandler;
 use App\Presentation\HttpKernel;
 use App\Presentation\Response\JsonResponse;
@@ -18,7 +19,8 @@ $router->get('/boom', static function (): JsonResponse {
     throw new RuntimeException('detalhe interno secreto');
 });
 
-$kernel = new HttpKernel($router, new ExceptionHandler());
+// O log vai para o terminal (stderr), como antes.
+$kernel = new HttpKernel($router, new ExceptionHandler(new FileLogger('php://stderr')));
 
 $requests = [
     ['GET /ok', 'GET', '/ok', ''],
