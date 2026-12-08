@@ -5,10 +5,22 @@ declare(strict_types=1);
 namespace App\Presentation\Response;
 
 /**
- * Descreve uma resposta HTTP em JSON: um status e um conteudo.
+ * Descreve uma resposta HTTP em JSON: status, cabecalhos e conteudo.
  */
 final class JsonResponse
 {
+    /**
+     * Cabecalhos que instruem o navegador a se proteger. Valem para TODA
+     * resposta da API, inclusive as de erro.
+     */
+    private const SECURITY_HEADERS = [
+        'X-Content-Type-Options' => 'nosniff',
+        'X-Frame-Options' => 'DENY',
+        'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'none'",
+        'Referrer-Policy' => 'no-referrer',
+        'Cache-Control' => 'no-store',
+    ];
+
     /**
      * @param array<mixed> $data
      */
@@ -55,6 +67,14 @@ final class JsonResponse
     public function status(): HttpStatus
     {
         return $this->status;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function headers(): array
+    {
+        return ['Content-Type' => 'application/json; charset=utf-8'] + self::SECURITY_HEADERS;
     }
 
     public function toJson(): string
