@@ -7,7 +7,7 @@ namespace App\Presentation\Request;
 use App\Domain\ValueObject\Money;
 
 /**
- * Valida o FORMATO do corpo de POST /coupons/simulate.
+ * Valida o FORMATO e os LIMITES do corpo de POST /coupons/simulate.
  *
  * Regras de negocio (o cupom existe? esta valido?) pertencem ao
  * ApplyCouponService. O total informado so serve para SIMULAR o
@@ -16,6 +16,9 @@ use App\Domain\ValueObject\Money;
 final class ApplyCouponRequest
 {
     private const MAX_CODE_LENGTH = 50;
+
+    /** Maior total aceito na simulacao: R$ 1.000.000,00, em centavos. */
+    private const MAX_TOTAL_CENTS = 100_000_000;
 
     private function __construct(
         private readonly string $code,
@@ -43,8 +46,11 @@ final class ApplyCouponRequest
 
         $total = $body['orderTotalCents'] ?? null;
 
-        if (!is_int($total) || $total <= 0) {
-            $errors['orderTotalCents'] = 'deve ser um número inteiro positivo (em centavos).';
+        if (!is_int($total) || $total < 1 || $total > self::MAX_TOTAL_CENTS) {
+            $errors['orderTotalCents'] = sprintf(
+                'deve ser um número inteiro entre 1 e %d (em centavos).',
+                self::MAX_TOTAL_CENTS,
+            );
         }
 
         if ($errors !== []) {
