@@ -6,6 +6,9 @@ namespace App\Presentation\Response;
 
 /**
  * Codigos de status HTTP usados pela API.
+ *
+ * Uma lista fechada e nomeada evita numeros "magicos" (404, 422)
+ * espalhados pelo codigo. Novos codigos entram quando forem necessarios.
  */
 enum HttpStatus: int
 {
@@ -13,6 +16,7 @@ enum HttpStatus: int
     case Created = 201;
     case BadRequest = 400;
     case NotFound = 404;
+    case PayloadTooLarge = 413;
     case UnprocessableEntity = 422;
     case InternalServerError = 500;
 }
