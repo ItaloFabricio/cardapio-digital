@@ -7,6 +7,7 @@ namespace App\Presentation;
 use App\Domain\Exception\OrderNotFoundException;
 use App\Infrastructure\Http\RouteNotFoundException;
 use App\Presentation\Request\InvalidRequestBodyException;
+use App\Presentation\Request\RequestBodyTooLargeException;
 use App\Presentation\Request\ValidationException;
 use App\Presentation\Response\HttpStatus;
 use App\Presentation\Response\JsonResponse;
@@ -16,6 +17,13 @@ use Throwable;
 
 /**
  * Transforma qualquer excecao em uma resposta HTTP.
+ *
+ * Regra de seguranca: so as mensagens de excecoes escritas por nos sao
+ * exibidas ao cliente. Qualquer outra excecao vira "Erro interno do
+ * servidor" e o detalhe tecnico vai apenas para o log.
+ *
+ * A ordem dos casos importa: o primeiro que combina vence, entao os mais
+ * especificos vem antes dos mais genericos (DomainException).
  */
 final class ExceptionHandler
 {
@@ -38,6 +46,10 @@ final class ExceptionHandler
             ),
             $exception instanceof InvalidRequestBodyException => JsonResponse::error(
                 HttpStatus::BadRequest,
+                $exception->getMessage(),
+            ),
+            $exception instanceof RequestBodyTooLargeException => JsonResponse::error(
+                HttpStatus::PayloadTooLarge,
                 $exception->getMessage(),
             ),
             $exception instanceof OrderNotFoundException => JsonResponse::error(
