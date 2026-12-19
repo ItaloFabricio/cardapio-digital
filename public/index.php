@@ -10,6 +10,7 @@ use App\Infrastructure\Logging\FileLogger;
 use App\Presentation\ApiRoutes;
 use App\Presentation\ExceptionHandler;
 use App\Presentation\HttpKernel;
+use App\Presentation\Request\HttpRequest;
 use App\Presentation\Response\ResponseEmitter;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -26,11 +27,15 @@ try {
     $router = new Router();
     (new ApiRoutes(new ServiceContainer()))->register($router);
 
+    // Le NO MAXIMO o limite + 1 byte: o byte extra basta para detectar o
+    // excesso, e o resto do corpo nunca e carregado na memoria.
+    $rawBody = (string) file_get_contents('php://input', false, null, 0, HttpRequest::MAX_BODY_BYTES + 1);
+
     // 2. Atender o cliente: texto cru entra, resposta sai.
     $response = (new HttpKernel($router, $exceptionHandler))->handle(
         $_SERVER['REQUEST_METHOD'],
         $_SERVER['REQUEST_URI'],
-        (string) file_get_contents('php://input'),
+        $rawBody,
     );
 } catch (Throwable $exception) {
     // Falha ao abrir o restaurante (ex.: .env ilegivel, fuso invalido).
