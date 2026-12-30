@@ -21,6 +21,11 @@ final class Route
     ) {
     }
 
+    public function method(): string
+    {
+        return $this->method;
+    }
+
     public function matchesMethod(string $method): bool
     {
         return strtoupper($method) === $this->method;
