@@ -6,6 +6,9 @@ namespace App\Presentation\Response;
 
 /**
  * Descreve uma resposta HTTP em JSON: status, cabecalhos e conteudo.
+ *
+ * Esta classe apenas DESCREVE a resposta. Quem realmente a envia ao
+ * cliente e o ResponseEmitter.
  */
 final class JsonResponse
 {
@@ -23,10 +26,12 @@ final class JsonResponse
 
     /**
      * @param array<mixed> $data
+     * @param array<string, string> $extraHeaders
      */
     private function __construct(
         private readonly HttpStatus $status,
         private readonly array $data,
+        private readonly array $extraHeaders = [],
     ) {
     }
 
@@ -64,6 +69,17 @@ final class JsonResponse
         ]);
     }
 
+    /**
+     * Devolve uma COPIA da resposta com um cabecalho a mais. O objeto
+     * original nao e alterado (imutabilidade).
+     *
+     * Atencao: nunca use texto vindo do usuario no nome ou no valor.
+     */
+    public function withHeader(string $name, string $value): self
+    {
+        return new self($this->status, $this->data, [...$this->extraHeaders, $name => $value]);
+    }
+
     public function status(): HttpStatus
     {
         return $this->status;
@@ -74,7 +90,11 @@ final class JsonResponse
      */
     public function headers(): array
     {
-        return ['Content-Type' => 'application/json; charset=utf-8'] + self::SECURITY_HEADERS;
+        return array_merge(
+            ['Content-Type' => 'application/json; charset=utf-8'],
+            self::SECURITY_HEADERS,
+            $this->extraHeaders,
+        );
     }
 
     public function toJson(): string
