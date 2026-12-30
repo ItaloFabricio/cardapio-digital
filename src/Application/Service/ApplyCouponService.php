@@ -14,6 +14,12 @@ use App\Domain\Specification\MinimumOrderValueSpecification;
 use App\Domain\ValueObject\Money;
 use DateTimeImmutable;
 
+/**
+ * Caso de uso: "aplicar um cupom ao total de um pedido".
+ *
+ * Nao calcula desconto, nao conhece SQL e nao sabe quais tipos de
+ * desconto existem: apenas chama as pecas certas na ordem certa.
+ */
 final class ApplyCouponService
 {
     public function __construct(
@@ -49,7 +55,7 @@ final class ApplyCouponService
         $coupon = $this->couponRepository->findByCode($code);
 
         if ($coupon === null) {
-            throw InvalidCouponException::notFound($code);
+            throw InvalidCouponException::notFound();
         }
 
         return $coupon;

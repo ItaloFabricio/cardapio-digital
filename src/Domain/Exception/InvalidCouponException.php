@@ -34,9 +34,13 @@ final class InvalidCouponException extends DomainException
         ));
     }
 
-    public static function notFound(string $code): self
+    /**
+     * Sem parametros de proposito: o cliente ja sabe qual codigo enviou, e
+     * repetir texto digitado pelo usuario numa resposta e um risco.
+     */
+    public static function notFound(): self
     {
-        return new self(sprintf('Cupom "%s" não encontrado.', $code));
+        return new self('Cupom não encontrado.');
     }
 
     public static function expired(string $code): self
