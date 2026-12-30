@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+/**
+ * Router HTTP minimalista, construido para fins de estudo.
+ *
+ * Conceitos de POO demonstrados aqui:
+ * - Encapsulamento: a lista de rotas ($routes) e privada; ninguem de fora
+ *   manipula o array diretamente, so atraves de get()/post().
+ * - Composicao: o Router "tem" uma colecao de Route (composicao, nao heranca).
+ *
+ * Suporta parametros dinamicos no formato /produtos/{id}.
+ */
 final class Router implements RouterInterface
 {
     /** @var list<Route> */
@@ -27,17 +37,28 @@ final class Router implements RouterInterface
     public function dispatch(string $method, string $uri, array $extraArguments = []): mixed
     {
         $path = $this->normalizePath($uri);
+        $allowedMethods = [];
 
         foreach ($this->routes as $route) {
-            if (!$route->matchesMethod($method)) {
+            $params = $route->matchPath($path);
+
+            if ($params === null) {
                 continue;
             }
 
-            $params = $route->matchPath($path);
-
-            if ($params !== null) {
+            if ($route->matchesMethod($method)) {
                 return ($route->handler)(...$extraArguments, ...$params);
             }
+
+            // O caminho existe, mas para outro metodo: guarda para o 405.
+            $allowedMethods[] = $route->method();
+        }
+
+        if ($allowedMethods !== []) {
+            $allowedMethods = array_values(array_unique($allowedMethods));
+            sort($allowedMethods);
+
+            throw MethodNotAllowedException::forMethods($method, $path, $allowedMethods);
         }
 
         throw RouteNotFoundException::forUri($method, $path);
