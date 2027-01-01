@@ -37,7 +37,7 @@ o processo de decisão.
 
 ## 🧭 Status atual
 
-**Fases 0 a 6** ✅ concluídas — a API JSON está no ar · **Fase 7 — Segurança** 🔜 próxima
+**Fases 0 a 7** ✅ concluídas · **Fase 8: Painel administrativo e autenticação** 🔜 próxima
 
 ## 📝 Diário de desenvolvimento
 
@@ -51,6 +51,7 @@ o processo de decisão.
 | 4 | **Cupons e descontos:** Strategy Pattern (desconto percentual e fixo), Enum `DiscountType`, Entity `Coupon`, Specifications de elegibilidade (validade e valor mínimo), `CouponRepositoryInterface` + migration + `PdoCouponRepository`, `DiscountStrategyFactory` e `ApplyCouponService` |
 | 5 | **Máquina de estado do pedido:** Enum `OrderStatus` com tabela de transições, `Order::changeStatus()` (com regra de pedido vazio), persistência do status no `PdoOrderRepository` e `ChangeOrderStatusService` |
 | 6 | **Camada HTTP:** `JsonResponse`/`HttpStatus`/`ResponseEmitter`, `HttpRequest`, `HttpKernel`, `ExceptionHandler` (um só ponto de tradução de erros), `ServiceContainer` com montagem preguiçosa, validação estrita de entrada, fuso horário configurável, e os endpoints de produtos, pedidos e simulação de cupom |
+| 7 | **Segurança:** logger PSR-3 (`FileLogger`), cabeçalhos de segurança HTTP, limites de entrada (tamanho do corpo, itens, quantidades e valores), `405 Method Not Allowed` com cabeçalho `Allow`, mensagens de erro que nunca repetem texto digitado, e CORS com lista explícita de origens. |
 
 > Esta tabela é atualizada a cada fase concluída, é o histórico de evolução do projeto.
 
@@ -68,13 +69,29 @@ Regra de dependência: as camadas externas dependem das internas, nunca o
 contrário. O `Domain` não conhece PDO nem HTTP, apenas define interfaces
 (Inversão de Dependência).
 
-O caminho de uma requisição:
+### Caminho de uma requisição
 
 ```
-index.php → HttpKernel → Router → Controller → Request (validação) → Service
-                                                                        ↓
-                          JsonResponse ← Controller ← Domain + Repository (PDO/MySQL)
+public/index.php          lê o ambiente (.env) e os dados crus da requisição
+      ↓
+HttpKernel                único ponto que transforma requisição em resposta
+      ↓
+Router                    descobre qual rota atende (404 se não existe, 405 se o método é outro)
+      ↓
+Controller                valida o formato da entrada e chama o caso de uso
+      ↓
+Service (Application)     orquestra as regras de negócio
+      ↓
+Domain + Repository       regras, entidades e persistência (PDO + MySQL)
+      ↓
+JsonResponse              descreve a resposta (status, cabeçalhos de segurança, corpo)
+      ↓
+ResponseEmitter           envia a resposta ao cliente
 ```
+
+Qualquer exceção, em qualquer ponto, é entregue ao `ExceptionHandler`, que decide
+a resposta: só mensagens escritas por nós chegam ao cliente; o detalhe técnico
+vai para o log.
 
 ## ⚙️ Stack
 
@@ -83,6 +100,19 @@ index.php → HttpKernel → Router → Controller → Request (validação) →
 - Composer com autoload PSR-4
 - PSR-1 / PSR-12
 - Zero frameworks — arquitetura construída manualmente para fins de estudo
+
+## ✅ Requisitos
+
+| Requisito | Detalhe |
+|---|---|
+| PHP | 8.3 ou superior |
+| Extensões do PHP | `pdo` e `pdo_mysql` (exigidas pelo projeto); `zip` (recomendada: o Composer a usa para baixar pacotes) |
+| Banco de dados | MySQL ou MariaDB (testado no Windows com o XAMPP) |
+| Composer | Versão 2 |
+
+> **No XAMPP (Windows):** se o `composer install` reclamar de `zip`, abra o
+> `C:\xampp\php\php.ini`, remova o `;` do início da linha `;extension=zip` e
+> confira com `php -m | findstr zip`.
 
 ## ▶️ Como rodar localmente
 
@@ -100,6 +130,15 @@ php bin/create-demo-coupon.php       # cadastra o cupom PROMO10
 
 php -S localhost:8000 -t public      # sobe o servidor HTTP
 ```
+
+### Configuração (`.env`)
+
+| Variável | Para que serve |
+|---|---|
+| `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Conexão com o banco |
+| `APP_TIMEZONE` | Fuso horário da aplicação (padrão: `America/Sao_Paulo`) |
+| `CORS_ALLOWED_ORIGINS` | Sites autorizados a ler a API pelo navegador, separados por vírgula (ex.: `http://localhost:3000`). **Vazio = CORS desligado.** O valor `*` é recusado de propósito |
+
 
 ## 🌐 API
 
@@ -152,6 +191,11 @@ script que demonstra o comportamento no terminal:
 | `test-order-controller.php` | `POST /orders` com 7 cenários e repositórios falsos | Não |
 | `test-coupon-controller.php` | `POST /coupons/simulate` com 7 cenários e repositório falso | Não |
 | `create-demo-coupon.php` | Cria o cupom de demonstração `PROMO10` | Sim |
+| `test-logger.php` | Formato do log e proteção contra *log injection* | Não |
+| `test-security-headers.php` | Cabeçalhos de segurança em respostas de sucesso e de erro | Não |
+| `test-input-limits.php` | Limites de corpo, itens, quantidades e valores (valores-limite) | Não |
+| `test-method-not-allowed.php` | Diferença entre 404 e 405 e o cabeçalho `Allow` | Não |
+| `test-cors.php` | Lista de origens, preflight e recusa de `*` | Não |
 
 > Para rodar os scripts que precisam de produto cadastrado, execute antes
 > `php bin/test-product-repository.php`.
@@ -205,7 +249,7 @@ src/
 | 4 | Regras de negócio: cupom e desconto (Strategy, Specification, Factory) | ✅ Concluída |
 | 5 | Máquina de estado do pedido (Enum + transições + Service) | ✅ Concluída |
 | 6 | Camada HTTP: API JSON, validação de entrada e tratamento de erros | ✅ Concluída |
-| 7 | Segurança | 🔜 Próxima |
+| 7 | Segurança: logs, cabeçalhos, limites, 405, CORS | ✅ Concluída |
 | 8 | Painel administrativo | 🔜 |
 | 9 | Testes automatizados (PHPUnit) | 🔜 |
 
