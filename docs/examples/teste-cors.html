@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title>Teste de CORS</title>
+    <style>
+        body { font-family: sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+        code, pre, textarea, input { font-family: Consolas, monospace; font-size: 0.9rem; }
+        input, textarea { width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.75rem; }
+        textarea { height: 4rem; }
+        button { padding: 0.5rem 1rem; margin-right: 0.5rem; cursor: pointer; }
+        pre { background: #f4f2fa; padding: 1rem; white-space: pre-wrap; word-break: break-word; }
+    </style>
+</head>
+<body>
+    <h1>Teste de CORS</h1>
+    <p>Esta página roda em <code id="origin"></code>.</p>
+
+    <label for="api">Endereço da API</label>
+    <input id="api" value="http://localhost:8000">
+
+    <label for="body">Corpo do POST /orders (JSON)</label>
+    <textarea id="body">{"items":[{"productId":1,"quantity":1}]}</textarea>
+
+    <button id="btn-get">GET /products</button>
+    <button id="btn-post">POST /orders</button>
+
+    <h2>Resultado</h2>
+    <pre id="result">Clique em um botão.</pre>
+
+    <script>
+        const apiInput = document.getElementById('api');
+        const result = document.getElementById('result');
+
+        document.getElementById('origin').textContent = window.location.origin;
+
+        async function call(path, options) {
+            result.textContent = 'Chamando...';
+
+            try {
+                const response = await fetch(apiInput.value + path, options);
+                const text = await response.text();
+
+                // textContent (e nao innerHTML): a resposta e exibida como TEXTO,
+                // nunca interpretada como HTML.
+                result.textContent = 'Status: ' + response.status + '\n\n' + text;
+            } catch (error) {
+                result.textContent =
+                    'Falhou antes de ler a resposta.\n\n' +
+                    'Causas comuns: o navegador bloqueou por CORS (veja o Console, F12) ' +
+                    'ou o servidor da API está desligado.';
+            }
+        }
+
+        document.getElementById('btn-get').addEventListener('click', () => {
+            call('/products', { method: 'GET' });
+        });
+
+        document.getElementById('btn-post').addEventListener('click', () => {
+            call('/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: document.getElementById('body').value,
+            });
+        });
+    </script>
+</body>
+</html>
