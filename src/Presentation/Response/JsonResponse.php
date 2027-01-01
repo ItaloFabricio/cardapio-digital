@@ -51,6 +51,14 @@ final class JsonResponse
         return new self(HttpStatus::Created, $data);
     }
 
+    /**
+     * Resposta sem corpo (204), como a do preflight de CORS.
+     */
+    public static function noContent(): self
+    {
+        return new self(HttpStatus::NoContent, []);
+    }
+
     public static function error(HttpStatus $status, string $message): self
     {
         return new self($status, ['error' => $message]);
@@ -99,6 +107,11 @@ final class JsonResponse
 
     public function toJson(): string
     {
+        // Uma resposta 204 nao pode ter corpo.
+        if ($this->status === HttpStatus::NoContent) {
+            return '';
+        }
+
         return json_encode($this->data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 }
