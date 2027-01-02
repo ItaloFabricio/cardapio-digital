@@ -2,42 +2,39 @@
 
 declare(strict_types=1);
 
-use App\Infrastructure\Persistence\Connection\ConnectionFactory;
-
 require dirname(__DIR__) . '/vendor/autoload.php';
 
-$envFile = dirname(__DIR__) . '/.env';
-if (is_file($envFile)) {
-    foreach (parse_ini_file($envFile) as $key => $value) {
-        $_ENV[$key] = $value;
-    }
-}
+use App\Infrastructure\Config\EnvironmentLoader;
+use App\Infrastructure\Migration\MigrationRunner;
+use App\Infrastructure\Persistence\Connection\ConnectionFactory;
 
-$pdo = ConnectionFactory::fromEnvironment()->connect();
+(new EnvironmentLoader())->load(dirname(__DIR__) . '/.env');
 
-$migrationsPath = dirname(__DIR__) . '/src/Infrastructure/Migration';
-$migrationFiles = glob($migrationsPath . '/*.sql');
-sort($migrationFiles);
+$runner = new MigrationRunner(
+    ConnectionFactory::fromEnvironment()->connect(),
+    dirname(__DIR__) . '/src/Infrastructure/Migration',
+);
 
-if ($migrationFiles === []) {
-    echo "Nenhuma migration encontrada em {$migrationsPath}." . PHP_EOL;
+$pending = $runner->pending();
+
+if ($pending === []) {
+    echo "O banco já está atualizado: nenhuma migration pendente.\n";
     exit(0);
 }
 
-foreach ($migrationFiles as $file) {
-    $name = basename($file);
+foreach ($pending as $name) {
     echo "Executando: {$name} ... ";
 
-    $sql = file_get_contents($file);
-
     try {
-        $pdo->exec($sql);
-        echo "OK" . PHP_EOL;
-    } catch (\PDOException $exception) {
-        echo "FALHOU" . PHP_EOL;
-        echo "Erro: " . $exception->getMessage() . PHP_EOL;
+        $runner->apply($name);
+        echo "OK\n";
+    } catch (Throwable $exception) {
+        // Este script roda no SEU terminal, nao e uma resposta HTTP:
+        // aqui o detalhe tecnico e exatamente o que voce precisa ver.
+        echo "FALHOU\n";
+        echo 'Erro: ' . $exception->getMessage() . "\n";
         exit(1);
     }
 }
 
-echo PHP_EOL . 'Todas as migrations foram executadas com sucesso.' . PHP_EOL;
+echo "\nTodas as migrations pendentes foram executadas com sucesso.\n";
