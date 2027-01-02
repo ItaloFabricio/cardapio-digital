@@ -1,54 +1,62 @@
 erDiagram
-    CATEGORIA ||--o{ PRODUTO : contem
-    CLIENTE ||--o{ PEDIDO : realiza
-    PEDIDO ||--o{ ITEM_PEDIDO : possui
-    PRODUTO ||--o{ ITEM_PEDIDO : referenciado_em
-    CUPOM ||--o{ PEDIDO : aplicado_em
+    categories ||--o{ products : "agrupa"
+    orders ||--o{ order_items : "possui"
+    products ||--o{ order_items : "referenciado em"
+    coupons |o..o{ orders : "aplicado em (planejado)"
+    users |o..o{ orders : "conta do cliente (fase 10)"
 
-    CATEGORIA {
+    categories {
         int id PK
-        string nome
-        int ordem
+        string name
+        int display_order
+        timestamp created_at
     }
 
-    PRODUTO {
+    products {
         int id PK
-        int categoria_id FK
-        string nome
-        string descricao
-        decimal preco
-        boolean disponivel
+        int category_id FK
+        string name
+        string description
+        int price_in_cents
+        boolean available
+        timestamp created_at
     }
 
-    CLIENTE {
+    orders {
         int id PK
-        string nome
-        string email UK
-        string senha_hash
-        datetime criado_em
-    }
-
-    CUPOM {
-        int id PK
-        string codigo UK
-        string tipo_desconto
-        decimal valor
-        date validade
-        decimal valor_minimo_pedido
-    }
-
-    PEDIDO {
-        int id PK
-        int cliente_id FK
-        int cupom_id FK
+        int customer_id "reservado para a fase 10"
+        string customer_name "fase 8"
+        string customer_phone "fase 8"
+        string tracking_code UK "fase 8, aleatorio"
         string status
-        datetime criado_em
+        timestamp created_at
     }
 
-    ITEM_PEDIDO {
+    order_items {
         int id PK
-        int pedido_id FK
-        int produto_id FK
-        int quantidade
-        decimal preco_unitario
+        int order_id FK
+        int product_id FK
+        string product_name "fotografia do momento"
+        int unit_price_in_cents "fotografia do momento"
+        int quantity
+    }
+
+    coupons {
+        int id PK
+        string code UK
+        string discount_type
+        int discount_value
+        datetime valid_until
+        int minimum_order_value_in_cents
+        timestamp created_at
+    }
+
+    users {
+        int id PK
+        string name
+        string email UK
+        string password_hash
+        string role "admin ou staff"
+        boolean is_active
+        timestamp created_at
     }
